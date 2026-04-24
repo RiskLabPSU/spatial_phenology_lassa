@@ -1,0 +1,132 @@
+---
+title: "SCAPES: Lassa Phenology"
+format: docx
+---
+
+# 1. Introduction
+
+Lassa fever (LASV) is an acute viral haemorrhagic fever and an endemic rodent-borne zoonosis in West Africa, primarily driven by spillover from the Natal multimammate rat (*Mastomys natalensis*).
+
+Whilst human cases are documented throughout the year in endemic regions, observational surveillance in Nigeria consistently exhibits a pronounced surge in reported incidence between December and March.
+
+Recent mechanistic investigations, including our two-patch mathematical model of rodent spatial dynamics in Nigerian villages, suggest this seasonal surge is driven by predictable host behaviour.
+
+Our models postulate that ecological resource depletion forces *M. natalensis* to migrate from agricultural settings into human domiciles, creating a quantifiable 7-to-8-week temporal lag between peak environmental desiccation and an elevated risk of human infection.
+
+Validating this temporal lag empirically using observational surveillance data is notoriously challenging. Historically, evaluating LASV seasonality at a national scale over simplifies the functional ecology gradients within the country.
+
+National aggregation mathematically obscures critical regional phenological differences and is heavily confounded by seasonal surges in clinical suspicion and testing triage biases.
+
+To accurately model environmental forcing, it is therefore necessary to disaggregate the epidemic data, utilising the functional ecology of individual states to isolate true biological transmission phenotypes from administrative noise.
+
+We aim to leverage the spatial heterogeneity of Nigeria's diverse biomes as a natural experimental system to validate the environmental drivers of rodent movement models. To avoid retrospective over-fitting, we test three broad, *a priori* eco-epidemiological hypotheses:
+
+1.  The phenology of LASV spillover—defined by the temporal shape and timing of the outbreak curves—is not monolithic across Nigeria, but instead exhibits distinct, quantifiable clustering at the state level.
+2.  The derived state-level transmission clusters will map to underlying functional ecology, climate zones, and agricultural biomes, rather than geographic proximity or administrative boundaries.
+3.  In regions exhibiting distinct seasonality, acute environmental stressors (whether meteorological drought or vegetative/agricultural desiccation) will exert a lagged effect on human cases. Specifically, elevated human spillover risk will occur 7 to 8 weeks following the environmental shock, consistent with the timeline of rodent domicile invasion predicted by our mathematical models.
+
+# 2. Methods
+
+## 2.1 Epidemiological Data and Pre-processing
+
+-   Data Source & Case Definitions: Extracted weekly suspected and confirmed Lassa fever case counts by state from the Nigeria Centre for Disease Control (2020–2026). Healthcare worker infections were subtracted to isolate community transmission dynamics.
+-   Temporal Realignment: To preserve the contiguous dry-season transmission peak and prevent artificial truncation of outbreaks, the epidemiological calendar was realigned. Week 1 was set to correspond with the empirical national transmission nadir (early June).
+-   Noise Reduction: To mitigate stochastic batch-reporting artefacts and bureaucratic reporting delays, weekly clinical surveillance data were smoothed using a centred 3-week rolling sum.
+-   Outcome Variable Specification: The dependent variable was defined as the Test Positivity Rate (TPR). This was formulated as the binomial ratio of community-confirmed cases to true non-cases (suspected cases minus community-confirmed cases), controlling for seasonal fluctuations in clinical surveillance effort.
+-   Inclusion Criteria: Subsequent time-series analyses were restricted to highly endemic states reporting greater than 150 cumulative confirmed cases over the study period.
+
+## 2.2 Environmental and Ecological Covariates
+
+-   Meteorological & Vegetative Data: Extracted weekly cumulative precipitation via the Climate Hazards Group InfraRed Precipitation with Station data (CHIRPS) and the Enhanced Vegetation Index (EVI) via Moderate Resolution Imaging Spectroradiometer (MODIS) 16-day composites. Both covariates were queried at state centroids and temporally aggregated to align with the shifted epidemiological weeks.
+-   **Placeholder for Hypothesis 2: Spatial Data**: Extracted standard Nigerian ecological and agricultural zone shapefiles (e.g., Guinean Forest-Savanna Mosaic, Sudanian Savanna) to serve as the baseline for quantitative spatial overlap analyses.
+
+## 2.3 Functional Data Analysis and Bias Mitigation
+
+-   Continuous Risk Estimation: Fitted binomial Generalised Additive Mixed Models (GAMMs) to the rolling TPR. Cyclic cubic regression splines were applied to the shifted epidemiological week to estimate the underlying continuous transmission probability, forcing the curve to wrap smoothly across the annual boundary.
+-   Continuous Surveillance Confidence Mask: Observational data exhibits significant off-season clinical triage bias (artificially inflated positivity driven by exclusively testing highly symptomatic patients). To extract the biological phenology, a dynamic mathematical weight was applied. Risk estimates during periods where local testing volume dropped below 15% of a state’s peak surveillance capacity were penalised and forced toward the baseline.
+-   Phenological Standardisation: The masked, fitted GAMM smooths were min-max standardised (scaled 0 to 1) to isolate the temporal shape and timing of the epidemic curve independent of absolute demographic magnitude.
+
+## 2.4 Time Series Clustering (Testing Hypothesis 1)
+
+-   Algorithm Specification: Dynamic Time Warping (DTW) was applied to the standardised, masked risk curves to compute a distance matrix accounting for phase shifts and varying speeds of epidemic progression across states.
+-   Cluster Extraction: Executed hierarchical clustering on the DTW distance matrix using Ward’s method. The optimal number of clusters ($k$) was derived by maximising the Silhouette Index whilst minimising the Davies-Bouldin Index.\
+-   **Placeholder for Hypothesis 1: Heterogeneity Validation**: Formal quantitative assessment of inter-cluster variance versus intra-cluster variance to statistically reject the assumption of a monolithic national transmission curve
+
+## 2.5 Ecological Alignment Analysis (Testing Hypothesis 2)
+
+-   **Placeholder for Hypothesis 2: Spatial Overlap Analysis**: Quantitative spatial intersection analysis calculating the exact proportion of overlap between the DTW-derived functional phenology clusters and textbook botanical/agricultural boundaries. This explicitly tests whether biological spillover maps to strict latitudinal geography or represents functionally distinct, cross-zonal eco-epidemiological archetypes.
+
+## 2.6 Distributed Lag Non-linear Modelling (Testing Hypothesis 3)
+
+-   State-Level Standardisation: To avoid the ecological fallacy of applying uniform thresholds across diverse biomes (e.g., evaluating a rainforest against absolute Sahelian drought criteria), all environmental covariates were standard-normalised. Precipitation and EVI values were converted into state-specific Z-scores to evaluate relative, localised ecological anomalies.
+-   Cross-Basis Construction: Bi-dimensional cross-basis matrices were constructed using natural cubic splines with 3 degrees of freedom applied to both the predictor space and the lag space, specifying a maximum lag window of 12 weeks.
+-   Model Formulation: The temporal matrices were integrated into binomial GAMMs to predict the underlying probability of test positivity, stratified by the DTW-derived clusters. State-specific random intercepts were included to account for baseline variations in endemicity. The model was specified as:
+
+$$\text{logit}(p_{i,t}) = \alpha + \sum_{l=0}^{12} f(\text{EVI_z}_{i,t-l}, l) + \sum_{l=0}^{12} g(\text{Precip_z}_{i,t-l}, l) + b_{i}$$
+
+where $p_{i,t}$ represents the probability of a suspected case returning a positive result in state $i$ at week $t$, $f$ and $g$ denote the bi-dimensional cross-basis functions for the state-standardised vegetation and precipitation metrics over lag $l$, and $b_i$ represents the state-specific random intercept.
+
+-   Relative Risk Extraction: Odds Ratios (OR) were extracted by contrasting a state-specific severe ecological stress threshold (a Z-score of -0.67, approximating the 25th percentile) against a lush, wet-season baseline (a Z-score of +0.67, approximating the 75th percentile). 95% Confidence intervals were computed to determine the statistical significance of environmental forcing across the lag period, testing the 7-to-8-week mechanistic hypothesis.
+
+# 3. Results
+
+## 3.1 Surveillance Bias Mitigation and the Denominator Problem
+
+-   Aggregated national case counts obscure underlying biological risk due to substantial fluctuations in clinical surveillance effort. Total suspected cases demonstrate seasonal volatility, driving raw confirmed case metrics irrespective of underlying incidence.
+-   Standardising transmission risk to the Test Positivity Rate (TPR) successfully decoupled human spillover signals from testing surges.
+-   Implementation of the Continuous Surveillance Confidence Mask neutralised off-season triage bias (where testing collapse artificially spikes TPR). This algorithmic suppression yielded biological risk phenology curves for downstream functional data analysis.
+
+![National aggregate surveillance volumes against standardised Test Positivity Rate](../presentation_figures/denominator_problem.png){#fig-denominator}
+
+## 3.2 Temporal Heterogeneity and Phenological Clustering (Testing Hypothesis 1)
+
+-   Dynamic Time Warping (DTW) analysis of the masked, state-level risk smooths confirmed significant temporal heterogeneity in LASV spillover phenology across Nigeria.
+-   Analytical optimisation of the Silhouette and Davies-Bouldin indices identified $k=3$ as the optimal number of functional eco-epidemiological clusters, confirming distinct temporal archetypes:
+    -   Cluster 1 (Unimodal Seasonal Savanna): Characterised by sharp, highly synchronised dry-season transmission peaks (spanning shifted weeks \[Insert Week Range\]).
+    -   Cluster 2 (Benue Agricultural Transition): Characterised by a volatile, shifting bimodal risk signature.
+    -   Cluster 3 (Aseasonal Forest/Mosaic): Characterised by widened, diffuse risk periods indicative of a high-baseline, steady-state opportunistic transmission.
+-   Inter-annual Volatility: Spatio-temporal GAMM evaluation of state-year interactions demonstrated that whilst biome-specific transmission windows are structurally stable, the precise annual timing of the outbreak peaks shifts year-on-year, necessitating dynamic environmental covariate modelling over static calendric prediction.
+
+![Spatial distribution of DTW-derived functional phenology clusters](../presentation_figures/risk_phenology_map.png){#fig-cluster-map}
+
+![Standardised biological risk archetypes by cluster](../presentation_figures/risk_phenology_archetypes.png){#fig-archetypes}
+
+![Inter-annual stability and shifting peak volatility of the masked phenology](../presentation_figures/annual_heatmap.png){#fig-heatmap}
+
+##  3.3 Ecological Alignment vs. Botanical Geography (Testing Hypothesis 2)
+
+-   Quantitative overlay of the DTW clusters against standard Nigerian ecological boundaries demonstrated substantial but imperfect alignment.
+-   **Placeholder: Quantitative Overlap Stats**: Cluster 1 exhibited [X]% spatial overlap with the Sudanian/Sahelian Savanna zones. Cluster 3 exhibited [Y]% overlap with the Guinean Forest-Savanna Mosaic.
+-   The mathematical clustering algorithm grouped states by their functional epidemiological stressors rather than strict latitudinal geography. Notably, Benue State mathematically segregated into an isolated archetype (Cluster 2), reflecting its unique agricultural harvesting intensity rather than its static climate zone.
+
+##  3.4 Environmental Forcing and Spillover Lags (Testing Hypothesis 3)
+        
+-   Distributed Lag Non-linear Modelling (DLNM) supported the mechanistically hypothesised 7-to-8-week temporal lag between acute environmental desiccation and elevated human spillover risk. However, the models showed that the specific environmental trigger is biome-dependent.
+-   Meteorological Forcing (Cluster 1): In the unimodal savanna, absolute precipitation cessation drives transmission. A standard deviation drop in rainfall (to the 25th percentile) yielded a highly significant relative risk peak at  6 to 7 weeks lag (OR=[Insert OR], 95% CI: [Insert Lower]−[Insert Upper]). Corresponding vegetative degradation (EVI) was statistically redundant in this zone.
+-   Anthropogenic/Agricultural Forcing (Cluster 2): In the Benue agricultural transition zone, hydrological shocks were statistically insignificant. Spillover risk was exclusively driven by vegetative desiccation (anthropogenic harvesting/crop clearing), precipitating a risk spike at an 8-week lag (OR=[Insert OR], 95% CI: [Insert Lower]−[Insert Upper]).
+-   Relative Stress (Cluster 3): In the southern aseasonal forests, the steady-state transmission dynamic exhibited a flatter risk curve, showing only mild acceleration (OR=[Insert OR]) at a 6-to-7-week lag following a relative, localised dry spell.
+
+![Empirical environmental forcing lags across biomes via DLNM](../presentation_figures/dlnm_lag_plot.png){#fig-lag-plot}
+
+# 4. Discussion
+
+-   This study translates mathematical theories of rodent spatial dynamics into empirical epidemiological reality. The isolation of a  7-to-8-week lag between environmental desiccation and human spillover provides observational validation of the *M. natalensis* domicile invasion hypothesis.
+-   We demonstrate that while the ecological trigger varies by biome, the biological clock of the spillover cascade—comprising resource depletion, rodent migration, viral shedding, human incubation, and eventual clinical presentation—remains consistent.
+-   Our phenological clustering rejects the concept of a monolithic national epidemic curve. By showing that the timing and shape of outbreaks are heterogeneous and shift inter-annually, we expose the limitations of static, calendar-based public health planning.
+-   If the epidemiological peak in a seasonal savanna state can shift by four weeks between consecutive years, early warning frameworks must pivot from static seasonal alerts to dynamic, real-time meteorological and vegetative monitoring.
+-   A striking insight is the decoupling of spillover risk from meteorological forcing in the Benue agricultural transition zone. Our finding that the cessation of rain has no significant lagged effect here, whilst vegetative desiccation (harvesting) drives a risk spike, highlights the role of anthropogenic landscape modification in this context over meteorological effects.
+-   The imperfect overlap between our DTW clusters and standard botanical boundaries suggests that spillover is driven by functional ecological stress rather than strict latitudinal geography. A state’s risk profile is defined less by its climate classification and more by its current agricultural intensity.
+-   A stength of this analysis is the mathematical circumvention of clinical bias. By standardising risk to the Test Positivity Rate and deploying a Continuous Surveillance Confidence Mask, we extracted a biological signal from noisy, reactive, and confounded Nigerian surveillance data. A major strength of utilising the Test Positivity Rate (TPR) is its ability to capture the leading edge of an outbreak. During the initial weeks of a spillover event, clinical awareness is low, and only the most concerning haemorrhagic cases are tested, causing an early, sharp spike in TPR. Raw case counts, conversely, only peak weeks later once the public health system has caught up and initiates mass testing. If raw cases were modelled, the measured environmental lag would artificially include this 2-to-3-week delay. TPR effectively anchors the model to the true biological front of the outbreak.
+-   By preserving the actual epidemiological years (e.g., 2023/24) within the shifted calendar rather than abstracting to sequential identifiers, the framework allows for the cross-referencing of anomalous surveillance artifacts. This anchoring was essential for identifying and validating reactive against historical NCDC Situation Reports, preventing administrative noise from being misclassified as ecological phenomena.
+-   Standard-normalising the environmental covariates (Z-scores) prevented the ecological fallacy of comparing high-humidity forests against arid Sahelian drought thresholds, allowing for cross-biome comparison of relative ecological stress.
+-   The functional data analysis is mathematically contingent on a sufficient transmission volume (states with >150 cases). Consequently, the phenology of highly sporadic, low-endemicity states remains uncharacterised; these regions may lack a coherent temporal structure entirely or simply suffer from surveillance blindness.
+-   The analysis relies on 'suspected cases' as a proxy for total testing volume. While robust, this assumes relatively consistent case definitions and reporting practices by clinicians across different states, which may introduce residual unmeasured confounding.
+-   The TPR metric inherently relies on 'suspected but unconfirmed' cases to define the surveillance denominator. Because the initial clinical presentation of Lassa fever is indistinguishable from severe malaria or typhoid, these endemic diseases presumably comprise the bulk of the negative tests. If the prevalence of these background illnesses shifts due to their own distinct environmental drivers (e.g., a malaria surge following heavy rains), it could inflate the denominator and temporarily deflate the Lassa TPR, introducing an unmeasured, competing epidemiological confounder.
+-   In the Benue agricultural transition zone (Cluster 2), the model heavily relies on the Enhanced Vegetation Index (EVI) to proxy agricultural harvesting. While highly correlated, EVI cannot explicitly differentiate between the natural seasonal senescence of savanna grasses and the physical, anthropogenic clearing of yam or cassava crops. The attribution to farming activity, remains an inference drawn from the proxy.
+-   Extracting covariates at the state centroid provides a high level overview but obscures sub-state micro-ecologies. Future iterations would benefit from LGA-level (Local Government Area) spatial resolution.
+
+# 5. Conclusion
+
+To effectively forecast and mitigate Lassa fever, public health interventions must abandon one-size-fits-all national mandates.
+
+Interventions must be spatially tailored to the functional drivers of the local biome: deploying meteorological early warning systems in the northern savanna, whilst aligning aggressive rodent trapping and community education campaigns with the agricultural harvest cycles of the Middle Belt.
